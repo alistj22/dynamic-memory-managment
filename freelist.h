@@ -1,5 +1,6 @@
 #ifndef FREELIST_H
 #define FREELIST_H
+#include <stddef.h>
 
 
 typedef struct common_header {
@@ -8,5 +9,5 @@ typedef struct common_header {
 } common_header_t;
 
 extern common_header_t *list_head;
-
+void init_free_list(void *mem, size_t mem_size);
 #endif
