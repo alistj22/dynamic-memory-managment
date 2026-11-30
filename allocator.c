@@ -3,6 +3,7 @@
 #include <sys/mman.h>
 #include <stdbool.h>
 #include <stdio.h>
+#include <stdint.h>
 
 
 
@@ -41,47 +42,101 @@ void *smalloc(size_t num_bytes){
     }
     common_header_t *current = list_head;                //declararing a new pointer variable  of struct type common header that points to list_head
     common_header_t *previous = NULL;
+    common_header_t *smallest =NULL;
+    common_header_t *smallest_previous = NULL;
     while (current != NULL){             
-        if (current->size >= 0 && (size_t)current->size >= num_bytes + sizeof(common_header_t)) {                                             
-            common_header_t *new_header = (common_header_t *)((char *)current + sizeof(common_header_t) + num_bytes);
-            new_header->size = current->size -num_bytes-sizeof(common_header_t);
-            new_header->next = current->next;
-            if (previous == NULL) {
-                list_head = new_header;
-            } else {
-                previous->next = new_header;
+        if (current->size >= 0 && (size_t)current->size >= num_bytes && smallest !=NULL) {        
+            if(smallest->size >current->size){
+               smallest = current;
+               smallest_previous = previous;
             }
-            current->size = num_bytes;
-            current->next = NULL;
-            
-            return ((char *)current +sizeof(common_header_t));
         }
-        else if (current->size >= 0 && (size_t)current->size >= num_bytes) {
-            if (previous == NULL) {
-                list_head = current->next;
-            } else {
-                previous->next = current->next;
-            }
-            current->next = NULL;
-            return ((char *)current +sizeof(common_header_t));
+        else if (current->size >= 0 && (size_t)current->size >= num_bytes && smallest ==NULL){
+            smallest = current;
+            smallest_previous = previous;
         }
-        else{
-            previous = current;
-            current = current->next;
-            
+        previous = current;
+        current = current->next;
+        
+    
+    }
+    
+    if (smallest == NULL) {
+        return NULL;
+    }
+    if ((size_t)smallest->size > num_bytes + sizeof(common_header_t)){
+        common_header_t *new_header = (common_header_t *)((char *)smallest + sizeof(common_header_t) + num_bytes);
+        new_header->size =smallest->size- sizeof(common_header_t) - num_bytes;
+        new_header->next = smallest->next;
+        smallest->next = NULL;
+        smallest->size = num_bytes;
+        if (smallest_previous == NULL) {
+            list_head = new_header;
+        } else {
+            smallest_previous->next = new_header;
         }
-    } 
-    return NULL;
+        
+    }
+    else{
+        if (smallest_previous == NULL) {
+            list_head = smallest->next;
+        } else {
+            smallest_previous->next = smallest->next;
+        }
+        smallest->next = NULL;
+        
+    }
+    
+    return (char *)smallest + sizeof(common_header_t); 
+    
 }
 
+void merge(void){
+    common_header_t *current = list_head;
+    while(current!=NULL&&current->next!=NULL){
+        if ((char *)current + sizeof(common_header_t) + current->size== (char *)current->next) {
+            current->size = current->size + sizeof(common_header_t) +current->next->size;
+            current->next = current->next->next;
+            
+        }
+        else{
+            current = current->next;
+        }
+    }
+}
 
 void sfree(void *mem_ptr) {
     if (mem_ptr == NULL) {
         return;
     }
+    common_header_t *current = list_head;                
     common_header_t *header =(common_header_t *)((char *)mem_ptr - sizeof(common_header_t));
-    header->next = list_head;
-    list_head = header;
+    if(list_head==NULL){
+        header->next = NULL;
+        list_head=header;
+        merge();
+        return;
+    }
+    if ((uintptr_t)list_head > (uintptr_t)header){                       //uintptr turn pointers into integers to be able to compare them in C
+            header->next = list_head;
+            list_head = header;
+            merge();
+            return;
+        }
+    while (current !=NULL){
+        if (current->next == NULL ||(uintptr_t)current->next > (uintptr_t)header){
+            header->next = current->next;
+            current->next = header;
+            merge();
+            return;
+        }
+        else{
+            current=current->next;
+            
+        }
+
+    }
+    
 }
 
 void allocator_list_dump(void){
@@ -109,3 +164,4 @@ size_t allocator_free_mem_size(void){
 size_t allocator_req_mem(size_t num_bytes){
     return num_bytes+sizeof(common_header_t);
 }
+
