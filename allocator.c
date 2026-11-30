@@ -165,3 +165,6 @@ size_t allocator_req_mem(size_t num_bytes){
     return num_bytes+sizeof(common_header_t);
 }
 
+void allocator_stats(size_t* N, size_t* F, size_t* L){            //README OF C_Allocation_stress_test.c defined function wiht parameters size but size doesn't exist in C? ask
+   freelist_stats(N, F, L);                                       //readme require use of freelist function to compute this, how is it useful
+}

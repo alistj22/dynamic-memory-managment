@@ -3,3 +3,127 @@ potential extensions:
 
 Three issues I come accross:  split condition permit  a new header wit h0 usabel bytes, 
 
+
+Case 1: Results of first fit with merge disabled:
+
+
+Overall: 
+        Total Memory: 10.00 MB
+        Requests: 50000
+        Memory Requested: 757.77 MB
+        Memory Allocated: 202.59 MB
+
+Success Ratios: 
+        Successful Allocations: 25427
+        Successful Requests: 50.85%
+        Successful Allocation (bytes): 26.74%
+
+Before Heap Overflow (First Failure): 
+        Requests: 1387
+        Memory Allocated: 21.15 MB
+        Free Memory at Failure: 2.31 MB (2369.55 KB)
+        Request Size at Failure: 27.00 KB
+        Memory Utilization at Failure: 0.77
+        Bytes-to-Failure Turnover (BTF): 2.12 x MEM_SIZE
+
+Freelist Length: 
+        Final: 3607
+        Maximum: 3608
+
+External Fragmentation (1 - L/F): 
+        Final: 0.9981
+        Maximum: 0.9983
+
+
+
+Case 2: Results of best fit with merge disabled:
+
+
+Overall: 
+        Total Memory: 10.00 MB
+        Requests: 50000
+        Memory Requested: 754.79 MB
+        Memory Allocated: 442.73 MB
+
+Success Ratios: 
+        Successful Allocations: 38125
+        Successful Requests: 76.25%
+        Successful Allocation (bytes): 58.66%
+
+Before Heap Overflow (First Failure): 
+        Requests: 2061
+        Memory Allocated: 31.28 MB
+        Free Memory at Failure: 1.83 MB (1874.74 KB)
+        Request Size at Failure: 31.00 KB
+        Memory Utilization at Failure: 0.82
+        Bytes-to-Failure Turnover (BTF): 3.13 x MEM_SIZE
+
+Freelist Length: 
+        Final: 2776
+        Maximum: 2776
+
+External Fragmentation (1 - L/F): 
+        Final: 0.9959
+        Maximum: 0.9965
+
+
+
+
+Case 3: Results of best-fit with merge enabled:
+
+Overall: 
+        Total Memory: 10.00 MB
+        Requests: 50000
+        Memory Requested: 755.31 MB
+        Memory Allocated: 755.31 MB
+
+Success Ratios: 
+        Successful Allocations: 50000
+        Successful Requests: 100.00%
+        Successful Allocation (bytes): 100.00%
+
+Before Heap Overflow (First Failure): 
+        Requests: 50000
+        Memory Allocated: 755.31 MB
+        (No failure occurred)
+
+Freelist Length: 
+        Final: 71
+        Maximum: 95
+
+External Fragmentation (1 - L/F): 
+        Final: 0.2750
+        Maximum: 0.4913
+
+
+
+Case 4: Stress test
+
+Fails at 8 MB total memory
+
+Overall: 
+        Total Memory: 8.00 MB
+        Requests: 50000
+        Memory Requested: 760.36 MB
+        Memory Allocated: 714.36 MB
+
+Success Ratios: 
+        Successful Allocations: 48259
+        Successful Requests: 96.52%
+        Successful Allocation (bytes): 93.95%
+
+Before Heap Overflow (First Failure): 
+        Requests: 2473
+        Memory Allocated: 37.20 MB
+        Free Memory at Failure: 0.05 MB (49.27 KB)
+        Request Size at Failure: 28.00 KB
+        Memory Utilization at Failure: 0.99
+        Bytes-to-Failure Turnover (BTF): 4.65 x MEM_SIZE
+
+Freelist Length: 
+        Final: 91
+        Maximum: 101
+
+External Fragmentation (1 - L/F): 
+        Final: 0.9054
+        Maximum: 0.9663
