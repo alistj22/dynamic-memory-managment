@@ -130,3 +130,25 @@ External Fragmentation (1 - L/F):
 
 
 Choice for how I picked how I separate memory blocks:  Instead of picking one big block and dividing into 3 parts I choose get 3 memory blocks small tiny medium: multiple advantages if I want to allocate more meory when I run out, a lot easier to implement and also when initialising if no big memory allocation requests come in, I don't need to allocate a medium block.
+
+
+Stress test for size class arenas:
+
+Successful Requests: 76.26%
+Requests: 428
+Memory Allocated: 6.39 MB
+Free Memory at Failure: 3.63 MB (3714.95 KB)
+Request Size at Failure: 24.00 KB
+Memory Utilization at Failure: 0.64
+Bytes-to-Failure Turnover (BTF): 0.64 x MEM_SIZE
+Freelist Length: 
+        Final: 126
+        Maximum: 131
+
+TINY fragmentation: 0.0000
+SMALL fragmentation: 0.0391
+MEDIUM fragmentation: 0.9279
+
+External Fragmentation (1 - L/F): 
+        Final: 0.3826
+        Maximum: 0.5759
