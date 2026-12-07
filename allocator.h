@@ -14,4 +14,5 @@ size_t allocator_free_mem_size(void);
 size_t allocator_req_mem(size_t payload_size);
 
 void allocator_stats(size_t *N, size_t *F, size_t *L);
+void allocator_fragmentation(void);
 #endif

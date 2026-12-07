@@ -127,3 +127,6 @@ Freelist Length:
 External Fragmentation (1 - L/F): 
         Final: 0.9054
         Maximum: 0.9663
+
+
+Choice for how I picked how I separate memory blocks:  Instead of picking one big block and dividing into 3 parts I choose get 3 memory blocks small tiny medium: multiple advantages if I want to allocate more meory when I run out, a lot easier to implement and also when initialising if no big memory allocation requests come in, I don't need to allocate a medium block.

@@ -258,6 +258,49 @@ void allocator_stats(size_t *N, size_t *F, size_t *L) {
     }
 }
 
+void allocator_fragmentation(void) {
+    size_t tiny_N, tiny_F, tiny_L;
+    size_t small_N, small_F, small_L;
+    size_t medium_N, medium_F, medium_L;
+
+    freelist_stats(tiny_head, &tiny_N, &tiny_F, &tiny_L);
+
+    double tiny_frag;
+
+    if (tiny_F == 0) {
+        tiny_frag = 0.0;
+    }
+    else {
+        tiny_frag = 1.0 - (double)tiny_L / tiny_F;
+    }
+
+    freelist_stats(small_head, &small_N, &small_F, &small_L);
+
+    double small_frag;
+
+    if (small_F == 0) {
+        small_frag = 0.0;
+    }
+    else {
+        small_frag = 1.0 - (double)small_L / small_F;
+    }
+
+    freelist_stats(medium_head, &medium_N, &medium_F, &medium_L);
+
+    double medium_frag;
+
+    if (medium_F == 0) {
+        medium_frag = 0.0;
+    }
+    else {
+        medium_frag = 1.0 - (double)medium_L / medium_F;
+    }
+
+    printf("TINY fragmentation: %.4f\n", tiny_frag);
+    printf("SMALL fragmentation: %.4f\n", small_frag);
+    printf("MEDIUM fragmentation: %.4f\n", medium_frag);
+}
+
 size_t allocator_free_mem_size(void) {
     size_t N, F, L;
     allocator_stats(&N, &F, &L);

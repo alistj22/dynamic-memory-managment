@@ -152,5 +152,7 @@ int main(void) {
 
     printf("\n");
 
+    allocator_fragmentation();
+
     return 0;
 }
