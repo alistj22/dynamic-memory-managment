@@ -24,23 +24,9 @@ void *get_mem_block(void *addr, size_t mem_size) {
     return h_ptr;               // otherwise return the allocated memory
 }
 
-bool mem_allocated = false;
 
-void *smalloc(size_t num_bytes){
-    char *mem= NULL;
-    
-    if (list_head == NULL && mem_allocated ==false){
-        mem = get_mem_block(NULL, MEM_SIZE);
-        if (mem ==NULL){
-            return NULL;
-        }
-        else{
-            mem_allocated = true;
-        }
-    
-    init_free_list(mem, MEM_SIZE);
-    }
-    common_header_t *current = list_head;                //declararing a new pointer variable  of struct type common header that points to list_head
+static void *best_fit_smalloc(size_t num_bytes, common_header_t **head){
+    common_header_t *current = *head;                
     common_header_t *previous = NULL;
     common_header_t *smallest =NULL;
     common_header_t *smallest_previous = NULL;
@@ -71,7 +57,7 @@ void *smalloc(size_t num_bytes){
         smallest->next = NULL;
         smallest->size = num_bytes;
         if (smallest_previous == NULL) {
-            list_head = new_header;
+            *head = new_header;
         } else {
             smallest_previous->next = new_header;
         }
@@ -79,7 +65,7 @@ void *smalloc(size_t num_bytes){
     }
     else{
         if (smallest_previous == NULL) {
-            list_head = smallest->next;
+            *head = smallest->next;
         } else {
             smallest_previous->next = smallest->next;
         }
@@ -91,8 +77,75 @@ void *smalloc(size_t num_bytes){
     
 }
 
-void merge(void){
-    common_header_t *current = list_head;
+bool tiny_allocated = false;
+bool small_allocated = false;
+bool medium_allocated = false;
+
+void *tiny_mem = NULL;
+void *small_mem = NULL;
+void *medium_mem = NULL;
+
+void *smalloc(size_t num_bytes){     
+    if (num_bytes > SIZE_MAX - 7) {
+        return NULL;
+    }
+
+    size_t aligned_size = ((num_bytes + 7) / 8) * 8;
+    if (aligned_size > SIZE_MAX - sizeof(common_header_t)) {
+        return NULL;
+    }
+
+    if(aligned_size+sizeof(common_header_t)<=256){
+        if (tiny_allocated == false){
+            tiny_mem = get_mem_block(NULL, 1024*1024);
+            if (tiny_mem != NULL) {
+                tiny_allocated = true;
+                init_free_list(&tiny_head, tiny_mem, 1024 * 1024);
+            }
+            
+           
+        }
+        void *result = best_fit_smalloc(aligned_size, &tiny_head);  
+        if (result != NULL) {
+            return result;
+        }
+
+    }
+    if(aligned_size+sizeof(common_header_t) <=8*1024){
+        if (small_allocated == false){
+            small_mem = get_mem_block(NULL, 3*1024*1024);
+            if (small_mem != NULL) {
+                small_allocated = true;
+                init_free_list(&small_head, small_mem, 3*1024 * 1024);
+            }
+            
+        }
+        void *result = best_fit_smalloc(aligned_size, &small_head);  
+        if (result != NULL) {
+            return result;
+        }
+    }
+    if(aligned_size+sizeof(common_header_t)<=32*1024){
+        if (medium_allocated == false){
+            medium_mem = get_mem_block(NULL, 6*1024*1024);
+            if (medium_mem != NULL) {
+                medium_allocated = true;
+                init_free_list(&medium_head, medium_mem, 6*1024 * 1024);
+            }
+            
+        }
+        void *result = best_fit_smalloc(aligned_size, &medium_head);  
+        if (result != NULL) {
+            return result;
+        }
+    }
+    return NULL;
+    
+}   
+
+
+void merge(common_header_t *head) {
+    common_header_t *current = head;
     while(current!=NULL&&current->next!=NULL){
         if ((char *)current + sizeof(common_header_t) + current->size== (char *)current->next) {
             current->size = current->size + sizeof(common_header_t) +current->next->size;
@@ -105,43 +158,60 @@ void merge(void){
     }
 }
 
+
 void sfree(void *mem_ptr) {
     if (mem_ptr == NULL) {
         return;
     }
-    common_header_t *current = list_head;                
-    common_header_t *header =(common_header_t *)((char *)mem_ptr - sizeof(common_header_t));
-    if(list_head==NULL){
-        header->next = NULL;
-        list_head=header;
-        merge();
+    common_header_t **head = NULL;
+
+    uintptr_t address = (uintptr_t)mem_ptr;
+
+    if (tiny_mem != NULL &&address >= (uintptr_t)tiny_mem && address - (uintptr_t)tiny_mem < 1024 * 1024) {
+        head = &tiny_head;
+    }
+    else if (small_mem != NULL && address >= (uintptr_t)small_mem &&address - (uintptr_t)small_mem < 3 * 1024 * 1024) {
+        head = &small_head;
+    }
+    else if (medium_mem != NULL &&address >= (uintptr_t)medium_mem &&address - (uintptr_t)medium_mem < 6 * 1024 * 1024) {
+        head = &medium_head;
+    }
+    else {
         return;
     }
-    if ((uintptr_t)list_head > (uintptr_t)header){                       //uintptr turn pointers into integers to be able to compare them in C
-            header->next = list_head;
-            list_head = header;
-            merge();
-            return;
-        }
-    while (current !=NULL){
-        if (current->next == NULL ||(uintptr_t)current->next > (uintptr_t)header){
+    common_header_t *header =
+        (common_header_t *)((char *)mem_ptr - sizeof(common_header_t));
+
+    common_header_t *current = *head;
+
+    if (*head == NULL) {
+        header->next = NULL;
+        *head = header;
+        merge(*head);
+        return;
+    }
+
+    if ((uintptr_t)header < (uintptr_t)(*head)) {
+        header->next = *head;
+        *head = header;
+        merge(*head);
+        return;
+    }
+    while (current != NULL) {
+        if (current->next == NULL || (uintptr_t)current->next > (uintptr_t)header) {
             header->next = current->next;
             current->next = header;
-            merge();
+            merge(*head);
             return;
         }
-        else{
-            current=current->next;
-            
-        }
 
+        current = current->next;
     }
-    
 }
 
-void allocator_list_dump(void){
-    common_header_t *current = list_head;
-    while(current!= NULL){
+static void print_free_list(common_header_t *head) {
+    common_header_t *current = head;
+    while (current != NULL) {
         printf("[%d]", current->size);
         if (current->next != NULL) {
             printf(" -> ");
@@ -151,20 +221,45 @@ void allocator_list_dump(void){
     printf("\n");
 }
 
-size_t allocator_free_mem_size(void){
-    common_header_t *current = list_head;
-    size_t free_mem_size = 0;
-    while(current!= NULL){
-        free_mem_size += current->size;
-        current = current->next;
-    }
-    return free_mem_size;
+void allocator_list_dump(void) {
+    printf("Tiny: ");
+    print_free_list(tiny_head);
+
+    printf("Small: ");
+    print_free_list(small_head);
+
+    printf("Medium: ");
+    print_free_list(medium_head);
 }
 
 size_t allocator_req_mem(size_t num_bytes){
     return num_bytes+sizeof(common_header_t);
 }
 
-void allocator_stats(size_t* N, size_t* F, size_t* L){            //README OF C_Allocation_stress_test.c defined function wiht parameters size but size doesn't exist in C? ask
-   freelist_stats(N, F, L);                                       //readme require use of freelist function to compute this, how is it useful
+void allocator_stats(size_t *N, size_t *F, size_t *L) {
+    size_t tiny_N, tiny_F, tiny_L;
+    size_t small_N, small_F, small_L;
+    size_t medium_N, medium_F, medium_L;
+
+    freelist_stats(tiny_head, &tiny_N, &tiny_F, &tiny_L);
+    freelist_stats(small_head, &small_N, &small_F, &small_L);
+    freelist_stats(medium_head, &medium_N, &medium_F, &medium_L);
+
+    *N = tiny_N + small_N + medium_N;
+    *F = tiny_F + small_F + medium_F;
+    *L = tiny_L;
+
+    if (small_L > *L) {
+        *L = small_L;
+    }
+
+    if (medium_L > *L) {
+        *L = medium_L;
+    }
+}
+
+size_t allocator_free_mem_size(void) {
+    size_t N, F, L;
+    allocator_stats(&N, &F, &L);
+    return F;
 }

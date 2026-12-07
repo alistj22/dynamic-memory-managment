@@ -2,9 +2,7 @@
 #define ALLOCATOR_H
 
 #include <stddef.h>
-
-
-#define MEM_SIZE 8*1024*1024
+#define MEM_SIZE 10*1024*1024
 
 
 void *smalloc(size_t num_bytes);
