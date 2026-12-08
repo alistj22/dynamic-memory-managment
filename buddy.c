@@ -72,6 +72,24 @@ static int buddy_init(void) {
     return 0;        
 }
 
+static buddy_block_t *split_block(int order) {
+    if (order <= 0 || order > MAX_ORDER) {
+        return NULL;
+    }
+    buddy_block_t *block = remove_free_block(order);
+    
+    if (block == NULL) {
+        return NULL;
+    }
+    size_t half_size = block_size_for_order(order - 1);
+
+    buddy_block_t *second_half = (buddy_block_t *)((char *)block + half_size);
+    add_free_block(second_half, order - 1);
+
+    return block;
+
+}
+
 
 void test_free_lists(void) {
     buddy_init();
@@ -90,5 +108,12 @@ void test_free_lists(void) {
     printf("8 MiB block: %p\n", (void *)free_lists[18]);
     printf("2 MiB block: %p\n", (void *)free_lists[16]);
     printf("4 MiB list:  %p\n", (void *)free_lists[17]);
+
+    buddy_block_t *first_half = split_block(18);
+
+    printf("\nAfter splitting 8 MiB:\n");
+    printf("Returned 4 MiB block: %p\n", (void *)first_half);
+    printf("Free 4 MiB block:     %p\n", (void *)free_lists[17]);
+    printf("8 MiB list:          %p\n", (void *)free_lists[18]);
 }
 
