@@ -207,6 +207,38 @@ void sfree(void *p){
 }
 
 
+void allocator_stats(size_t *N, size_t *F, size_t *L) {
+    *N = 0;
+    *F = 0;
+    *L = 0;
+    int order = 0;
+
+    while(order<=MAX_ORDER){
+        buddy_block_t *current = free_lists[order];
+        if(current == NULL){
+            order++;
+            continue;
+        }
+
+        while (current->next != NULL) {
+            *F += block_size_for_order(order);
+            (*N)++;
+            current = current->next;
+            if(block_size_for_order(order)>*L){
+                *L=block_size_for_order(order);
+            }
+
+        }
+        *F += block_size_for_order(order);
+        (*N)++;
+        if(block_size_for_order(order)>*L){
+                *L=block_size_for_order(order);
+        }
+        order++;
+
+    }
+        
+}
 
 
 void test_free_lists(void) {

@@ -22,4 +22,6 @@ void *smalloc(size_t num_bytes);
 
 void sfree(void *p);
 
+void allocator_stats(size_t *N, size_t *F, size_t *L);
+
 #endif  
