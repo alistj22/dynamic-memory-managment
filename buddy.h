@@ -13,4 +13,11 @@ typedef struct buddy_block {
 
 size_t block_size_for_order(int order);
 
+typedef struct {
+    size_t order;
+    size_t requested_size;
+} buddy_alloc_header_t;
+
+void *smalloc(size_t num_bytes);
+
 #endif  
