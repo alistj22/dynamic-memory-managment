@@ -3,6 +3,7 @@
 #include <sys/mman.h>
 #include <stddef.h>
 #include <stdio.h>
+#include <stdint.h>
 
 buddy_block_t *free_lists[MAX_ORDER + 1] = {NULL};
 
@@ -101,7 +102,10 @@ void *smalloc(size_t num_bytes){
     }
     
     int i = 0;
-    int order = order_for_size(num_bytes+16);
+    if (num_bytes > SIZE_MAX - sizeof(buddy_alloc_header_t)) {
+        return NULL;
+    }
+    int order = order_for_size(num_bytes + sizeof(buddy_alloc_header_t));
     if (order==-1){
         return NULL;
     }
