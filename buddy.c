@@ -130,6 +130,80 @@ void *smalloc(size_t num_bytes){
 
 }
 
+static buddy_block_t *remove_specific_block(buddy_block_t *target,int order) {
+    if (order < 0 || order > MAX_ORDER) {
+        return NULL;
+    }
+
+    buddy_block_t *current = free_lists[order];
+    buddy_block_t *previous = NULL;
+    
+
+    while(current!=NULL&&current!=target){
+        previous = current;
+        current=current->next;
+       
+    }
+    if(current==NULL){
+        return NULL;
+    }
+    if(previous==NULL){
+        free_lists[order] = current->next;
+    }
+    else{
+    previous->next = current->next;
+    }
+    current->next = NULL;
+    return current;
+    
+}
+
+
+void sfree(void *p){
+    char *root;
+    int max_root_order;
+    if (p == NULL){
+        return;
+    }
+    
+
+    buddy_alloc_header_t *header = (buddy_alloc_header_t *)((char *)p - sizeof(buddy_alloc_header_t));
+    int order =(int)header->order;
+    buddy_block_t *block = (buddy_block_t *)header;
+
+    if ((char *)block < pool_base + 8 * 1024 * 1024) {
+        root = pool_base;
+        max_root_order = 18;
+    } else {
+        root = pool_base + 8 * 1024 * 1024;
+        max_root_order = 16;
+    }
+    
+    
+    while(order < max_root_order) {
+        size_t offset = (char *)block - root;
+        size_t buddy_offset = offset ^ block_size_for_order(order);              
+        buddy_block_t *buddy_address =(buddy_block_t *)(root + buddy_offset);
+        buddy_block_t *free_buddy = remove_specific_block(buddy_address, order);
+
+        if(free_buddy==NULL){
+            break;
+        }
+        else{
+            if ((char *)block > (char *)free_buddy) {
+                    block = free_buddy;
+                    
+            }
+            order++;
+        }
+        
+    }
+    add_free_block(block, order);
+
+}
+
+
+
 
 void test_free_lists(void) {
     if (buddy_init() != 0) {

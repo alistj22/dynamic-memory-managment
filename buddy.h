@@ -20,4 +20,6 @@ typedef struct {
 
 void *smalloc(size_t num_bytes);
 
+void sfree(void *p);
+
 #endif  

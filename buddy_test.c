@@ -1,25 +1,21 @@
 #include <stdio.h>
 #include "buddy.h"
 
-void test_free_lists(void);
-
-
-#include <string.h>
-
-
 int main(void) {
-    char *p = smalloc(200);
+    char *a = smalloc(200);
 
-    if (p == NULL) {
+    if (a == NULL) {
         printf("Allocation failed\n");
         return 1;
     }
 
-    memset(p, 'A', 200);
+    printf("First allocation: %p\n", (void *)a);
 
-    printf("Allocation succeeded: %p\n", (void *)p);
-    printf("First byte: %c\n", p[0]);
-    printf("Last byte: %c\n", p[199]);
+    sfree(a);
+
+    char *b = smalloc(200);
+
+    printf("Second allocation: %p\n", (void *)b);
 
     return 0;
 }
