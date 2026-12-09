@@ -35,6 +35,7 @@ int main(void) {
     srand(12345); // seed the rng
   
     size_t success = 0;                          // # successful allocations so far
+    size_t wasted_padding_at_failure = 0;
     size_t before_first_failure = N_REQUESTS;    // stays N_REQUESTS if no failure occurs
     double ext_frag_max = 0.0;                   // running max of (1 - L/F)
     size_t freelist_len_max = 0;                 // running max of free-list length
@@ -79,6 +80,15 @@ int main(void) {
             fail_req_size = sz;
 
             allocator_stats(&fail_nodes, &fail_F, &fail_L); // snapshot free memory at failure
+            for (size_t j = 0; j < LIVE; j++) {
+                if (pool[j] != NULL) {
+                    buddy_alloc_header_t *header = (buddy_alloc_header_t *)((char *)pool[j]- sizeof(buddy_alloc_header_t));
+
+                    size_t block_size = block_size_for_order((int)header->order);
+
+                    wasted_padding_at_failure +=block_size- sizeof(buddy_alloc_header_t)- header->requested_size;
+                }
+            }
             
             mem_ut_fail = 1.0 - (fail_F*1.0 / (MEM_SIZE*1.0));
             bytes_to_fail_turnover = (requested_before_first_failure * 1.0) / (MEM_SIZE * 1.0);
@@ -140,6 +150,7 @@ int main(void) {
                fail_F / (1024.0 * 1024.0), fail_F / 1024.0);
         printf("\tRequest Size at Failure: %.2f KB\n", fail_req_size / 1024.0);
         printf("\tMemory Utilization at Failure: %.2f\n", mem_ut_fail);
+        printf("\tWasted Padding at First Failure: %.2f MiB\n",wasted_padding_at_failure / (1024.0 * 1024.0));
         printf("\tBytes-to-Failure Turnover (BTF): %.2f x MEM_SIZE\n", bytes_to_fail_turnover);
     }
     
