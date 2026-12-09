@@ -153,26 +153,43 @@ External Fragmentation (1 - L/F):
         Maximum: 0.9663
 ```
 
+When we reduced the heap to 8 MiB, the success rate dropped to 96.52%. Memory utilisation at the first failure was 0.99, showing that the heap was almost full when the request failed.
+
 Arena stress test results:
 ```text
-Successful Requests: 37463 / 50000 (74.93%)
+Overall: 
+        Total Memory: 10.00 MB
+        Requests: 50000
+        Memory Requested: 757.05 MB
+        Memory Allocated: 469.04 MB
 
-Before First Failure:
-    Requests: 404
-    Memory Allocated: 6.33 MB
+Success Ratios: 
+        Successful Allocations: 37686
+        Successful Requests: 75.37%
+        Successful Allocation (bytes): 61.96%
 
-At First Failure:
-    Free Memory: 3.69 MB (3773.49 KB)
-    Request Size: 18.00 KB
-    Memory Utilization: 0.63
+Before Heap Overflow (First Failure): 
+        Requests: 414
+        Memory Allocated: 6.32 MB
+        Free Memory at Failure: 3.69 MB (3774.27 KB)
+        Request Size at Failure: 10.00 KB
+        Memory Utilization at Failure: 0.63
+        Bytes-to-Failure Turnover (BTF): 0.63 x MEM_SIZE
 
-Bytes-to-Failure Turnover: 0.63 x MEM_SIZE
+Freelist Length: 
+        Final: 117
+        Maximum: 130
 
-Freelist Length:
-    Final: 119
-    Maximum: 135
+External Fragmentation (1 - L/F): 
+        Final: 0.3566
+        Maximum: 0.5758
+
+TINY fragmentation: 0.0001
+SMALL fragmentation: 0.0161
+MEDIUM fragmentation: 0.9224
+
 ```
-The arena allocator only achieved a 74.93% success rate, compared with 100% for best-fit with merging on a single heap. This is because most requests in the stress test were larger than 8 KiB, meaning the medium arena handled most of the allocations. The 6 MiB medium arena therefore ran out of suitable space while the tiny arena was hardly used. This shows that dividing the memory into fixed-sized arenas was not very effective for this particular test.
+The arena allocator only achieved a 75.37% success rate, compared with 100% for best-fit with merging on a single heap. This is because most requests in the stress test were larger than 8 KiB, meaning the medium arena handled most of the allocations. The medium arena had much higher external fragmentation (0.9224) than the tiny (0.0001) and small (0.0161) arenas. Overall external fragmentation was 0.3566, compared with 0.2585 for the single-heap best-fit allocator.
 
 ## EXTENSION:
 
@@ -261,9 +278,9 @@ time ./buddy_stress_test:
 real    0m0.023s
 user    0m0.011s
 sys     0m0.005s
-
+```
 and time ./stress_test
-
+```text
 real    0m0.047s
 user    0m0.038s
 sys     0m0.004s
@@ -274,16 +291,17 @@ Under the same 50,000-request stress test, the buddy allocator completed the wor
 The main branch contains the arena-based allocator. The single-heap best-fit allocator and buddy allocator are on the buddy-allocator branch.
 
 Arena allocator (main branch):
-
+```text
 gcc -O2 -std=gnu11 allocator.c freelist.c c_allocation_stress_test.c -o stress_test
 ./stress_test
-
+```
 Single-heap best-fit allocator (buddy-allocator branch):
-
+```text
 gcc -O2 -std=gnu11 allocator.c freelist.c c_allocation_stress_test.c -o stress_test
 ./stress_test
-
+```
 Buddy allocator (buddy-allocator branch):
-
+```text
 gcc -O2 -std=gnu11 buddy.c buddy_stress_test.c -o buddy_stress_test
 ./buddy_stress_test
+```
