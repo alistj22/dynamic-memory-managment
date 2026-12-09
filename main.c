@@ -14,7 +14,7 @@ static inline size_t rand_size() { return (size_t)(rand() % MAX_REQ_SIZE) + 1; }
 
 int main(void)
 {
-    srand(time(0)); // Seed the RNG
+    srand(12345); // Seed the RNG
 
     // Some basic stats to compute
     int num_succ_allocations = 0;
