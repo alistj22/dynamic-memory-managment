@@ -1,3 +1,8 @@
+Alistair Joubert, CID: 02613197
+Isam Ilyas, CID 02626436
+
+The main branch contains our arena-based allocator implementation. We also implemented a buddy allocator as an extra extension, which is available on the buddy-allocator branch along with its tests. The README includes explanations and results for both implementations.
+
 -First-fit allocation
 
 We started by implementing a first-fit allocator using a linked list of free memory blocks. The memory is initially requested from the operating system using mmap().
