@@ -29,7 +29,7 @@ The test also calculates external fragmentation using 1 - L/F, where L is the la
 
 Case 1: Results of first fit with merge disabled:
 
-
+```text
 Overall: 
         Total Memory: 10.00 MB
         Requests: 50000
@@ -56,13 +56,13 @@ Freelist Length:
 External Fragmentation (1 - L/F): 
         Final: 0.9981
         Maximum: 0.9983
-
+```
 The first-fit allocator without merging had a relatively low success rate and very high external fragmentation. The free-list length was also very large, showing that memory had been divided into many separate blocks.
 
 
 Case 2: Results of best fit with merge disabled:
 
-
+```text
 Overall: 
         Total Memory: 10.00 MB
         Requests: 50000
@@ -89,12 +89,12 @@ Freelist Length:
 External Fragmentation (1 - L/F): 
         Final: 0.9959
         Maximum: 0.9965
-
+```
 Best-fit performed better than first-fit, increasing the success rate from 50.85% to 76.25%. However, the external fragmentation was still very high because after multiple cycles of blocks getting freed and allocated lots of small "gaps" are created.
 
 
 Case 3: Results of best-fit with merge enabled:
-
+```text
 Overall: 
         Total Memory: 10.00 MB
         Requests: 50000
@@ -118,13 +118,13 @@ Freelist Length:
 External Fragmentation (1 - L/F): 
         Final: 0.2750
         Maximum: 0.4913
-
+```
 Enabling merging greatly improved the results. All 50,000 requests succeeded and the external fragmentation was much lower. The free-list length also decreased significantly, which shows that merging prevented the accumulation of large numbers of small free blocks. This was the best-performing version of our original allocator in terms of memory usage.
 
 Case 4: Stress test
 
 Fails at 8 MB total memory
-
+```text
 Overall: 
         Total Memory: 8.00 MB
         Requests: 50000
@@ -151,10 +151,10 @@ Freelist Length:
 External Fragmentation (1 - L/F): 
         Final: 0.9054
         Maximum: 0.9663
-
+```
 
 Arena stress test results:
-
+```text
 Successful Requests: 37463 / 50000 (74.93%)
 
 Before First Failure:
@@ -171,7 +171,7 @@ Bytes-to-Failure Turnover: 0.63 x MEM_SIZE
 Freelist Length:
     Final: 119
     Maximum: 135
-
+```
 The arena allocator only achieved a 74.93% success rate, compared with 100% for best-fit with merging on a single heap. This is because most requests in the stress test were larger than 8 KiB, meaning the medium arena handled most of the allocations. The 6 MiB medium arena therefore ran out of suitable space while the tiny arena was hardly used. This shows that dividing the memory into fixed-sized arenas was not very effective for this particular test.
 
 ## EXTENSION:
@@ -197,7 +197,7 @@ To be able to accurately compare our results from the buddy allocator to the bes
 
 
 Results for the buddy allocator:
-
+```text
 Overall: 
         Total Memory: 10.00 MB
         Requests: 50000
@@ -215,6 +215,7 @@ Before Heap Overflow (First Failure):
         Free Memory at Failure: 0.00 MB (3.66 KB)
         Request Size at Failure: 20.00 KB
         Memory Utilization at Failure: 1.00
+        Wasted Padding at First Failure: 2.76 MiB
         Bytes-to-Failure Turnover (BTF): 0.72 x MEM_SIZE
 
 Freelist Length: 
@@ -224,10 +225,10 @@ Freelist Length:
 External Fragmentation (1 - L/F): 
         Final: 0.8971
         Maximum: 0.9514
-
+```
 And for best fit with merging:
 
-
+```text
 Overall: 
         Total Memory: 10.00 MB
         Requests: 50000
@@ -251,12 +252,12 @@ Freelist Length:
 External Fragmentation (1 - L/F): 
         Final: 0.2585
         Maximum: 0.5625
+```
 
-
-These results are expected as buddy allocation increases internal fragmentation because of the fixed block sizes. We also observed higher external fragmentation. However, one advantage of buddy allocation is that it can be faster, so we compared the execution times using the time command.
+These results are expected as buddy allocation increases internal fragmentation because of the fixed block sizes. At the first allocation failure, we measured 2.76 MiB of wasted padding inside allocated buddy blocks. This explains why the reported memory utilisation was almost 100%, even though some of the allocated memory was not actually being used. We also observed higher external fragmentation. However, one advantage of buddy allocation is that it can be faster, so we compared the execution times using the time command.
 
 time ./buddy_stress_test:
-
+```text
 real    0m0.023s
 user    0m0.011s
 sys     0m0.005s
@@ -266,7 +267,7 @@ and time ./stress_test
 real    0m0.047s
 user    0m0.038s
 sys     0m0.004s
-
+```
 Under the same 50,000-request stress test, the buddy allocator completed the workload in 23 ms compared with 47 ms for best-fit. However, best-fit achieved a 100% allocation success rate, compared with 85.28% for buddy allocation. These results illustrate a trade-off between execution speed and memory utilisation. These timings measure the whole stress test, including the calls to allocator_stats(), rather than just smalloc() and sfree(). This means they are not a direct measurement of allocation speed alone, although the buddy allocator was faster overall in our test.
 
 
